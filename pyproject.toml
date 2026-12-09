@@ -8,7 +8,7 @@ authors = [
     { name = "Vašek Lorenc" },
 ]
 dependencies = [
-    "splunk-soar-sdk==6.1.2",
+    "splunk-soar-sdk==6.1.5",
 ]
 
 [tool.soar.app]
