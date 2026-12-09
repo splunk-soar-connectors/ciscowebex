@@ -3,12 +3,13 @@ name = "ciscowebex"
 version = "3.0.1"
 description = "This app integrates with Cisco Webex to implement investigative and genric actions"
 license = "Copyright (c) 2021-2026 Splunk Inc."
-requires-python = ">=3.13, <3.15"
+requires-python = ">=3.13, <3.14"
 authors = [
     { name = "Vašek Lorenc" },
 ]
 dependencies = [
-    "splunk-soar-sdk==6.1.5",
+    "httpx==0.28.1",
+    "splunk-soar-sdk==9.0.1",
 ]
 
 [tool.soar.app]
@@ -36,14 +37,9 @@ environments = [
     "sys_platform == 'linux' and platform_machine == 'aarch64' and python_version == '3.13'",
     "sys_platform == 'darwin' and platform_machine == 'x86_64' and python_version == '3.13'",
     "sys_platform == 'darwin' and platform_machine == 'arm64' and python_version == '3.13'",
-    "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.14'",
-    "sys_platform == 'linux' and platform_machine == 'aarch64' and python_version == '3.14'",
-    "sys_platform == 'darwin' and platform_machine == 'x86_64' and python_version == '3.14'",
-    "sys_platform == 'darwin' and platform_machine == 'arm64' and python_version == '3.14'",
 ]
 required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.13'",
-    "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.14'",
 ]
 
 [tool.ruff]
