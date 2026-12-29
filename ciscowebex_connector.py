@@ -42,7 +42,11 @@ class RetVal(tuple):
 
 def _remove_password_fields(value):
     if isinstance(value, dict):
-        return {key: _remove_password_fields(item) for key, item in value.items() if "password" not in key.lower()}
+        return {
+            key: _remove_password_fields(item)
+            for key, item in value.items()
+            if "password" not in key.lower()
+        }
     if isinstance(value, list):
         return [_remove_password_fields(item) for item in value]
     return value
@@ -90,7 +94,11 @@ def _handle_rest_request(request, path_parts):
     """
 
     if len(path_parts) < 2:
-        return HttpResponse("error: True, message: Invalid REST endpoint request", content_type=consts.WEBEX_STR_TEXT, status=404)  # nosemgrep
+        return HttpResponse(
+            "error: True, message: Invalid REST endpoint request",
+            content_type=consts.WEBEX_STR_TEXT,
+            status=404,
+        )  # nosemgrep
 
     call_type = path_parts[1]
 
@@ -104,11 +112,15 @@ def _handle_rest_request(request, path_parts):
             auth_status_file_path = app_dir.with_name("{}_{}".format(asset_id, "oauth_task.out"))
             real_auth_status_file_path = os.path.abspath(auth_status_file_path)
             if not os.path.dirname(real_auth_status_file_path) == str(auth_status_file_path.parent):
-                return HttpResponse("Error: Invalid asset_id", content_type=consts.WEBEX_STR_TEXT, status=400)  # nosemgrep
+                return HttpResponse(
+                    "Error: Invalid asset_id", content_type=consts.WEBEX_STR_TEXT, status=400
+                )  # nosemgrep
             open(auth_status_file_path, "w").close()
 
         return return_val
-    return HttpResponse("error: Invalid endpoint", content_type=consts.WEBEX_STR_TEXT, status=404)  # nosemgrep
+    return HttpResponse(
+        "error: Invalid endpoint", content_type=consts.WEBEX_STR_TEXT, status=404
+    )  # nosemgrep
 
 
 def _handle_login_response(request):
@@ -128,7 +140,9 @@ def _handle_login_response(request):
     state = _load_app_state(asset_id)
     expected_oauth_state = state.get(consts.WEBEX_STR_OAUTH_STATE)
     if not expected_oauth_state or not hmac.compare_digest(oauth_state, expected_oauth_state):
-        return HttpResponse("ERROR: Invalid OAuth state", content_type=consts.WEBEX_STR_TEXT, status=400)  # nosemgrep
+        return HttpResponse(
+            "ERROR: Invalid OAuth state", content_type=consts.WEBEX_STR_TEXT, status=400
+        )  # nosemgrep
 
     # Check for error in URL
     error = request.GET.get("error")
@@ -139,21 +153,27 @@ def _handle_login_response(request):
         message = f"Error: {error}"
         if error_description:
             message = f"{message} Details: {error_description}"
-        return HttpResponse(f"Server returned {message}", content_type=consts.WEBEX_STR_TEXT, status=400)  # nosemgrep
+        return HttpResponse(
+            f"Server returned {message}", content_type=consts.WEBEX_STR_TEXT, status=400
+        )  # nosemgrep
 
     code = request.GET.get(consts.WEBEX_STR_CODE)
 
     # If code is not available
     if not code:
         return HttpResponse(  # nosemgrep
-            f"Error while authenticating\n{json.dumps(request.GET)}", content_type=consts.WEBEX_STR_TEXT, status=400
+            f"Error while authenticating\n{json.dumps(request.GET)}",
+            content_type=consts.WEBEX_STR_TEXT,
+            status=400,
         )
 
     state.pop(consts.WEBEX_STR_OAUTH_STATE, None)
     state[consts.WEBEX_STR_CODE] = code
     _save_app_state(state, asset_id, None)
 
-    return HttpResponse(consts.WEBEX_SUCCESS_CODE_RECEIVED_MESSAGE, content_type=consts.WEBEX_STR_TEXT)  # nosemgrep
+    return HttpResponse(
+        consts.WEBEX_SUCCESS_CODE_RECEIVED_MESSAGE, content_type=consts.WEBEX_STR_TEXT
+    )  # nosemgrep
 
 
 def _load_app_state(asset_id, app_connector=None):
@@ -185,7 +205,9 @@ def _load_app_state(asset_id, app_connector=None):
     except Exception as e:
         if app_connector:
             error_code, error_message = _get_error_message_from_exception(e)
-            app_connector.debug_print(f"In _load_app_state: Error Code: {error_code}. Error Message: {error_message}")
+            app_connector.debug_print(
+                f"In _load_app_state: Error Code: {error_code}. Error Message: {error_message}"
+            )
 
     if app_connector:
         app_connector.debug_print("Loaded state: ", state)
@@ -242,7 +264,9 @@ def _save_app_state(state, asset_id, app_connector=None):
     except Exception as e:
         error_code, error_message = _get_error_message_from_exception(e)
         if app_connector:
-            app_connector.debug_print(f"Unable to save state file: Error Code: {error_code}. Error Message: {error_message}")
+            app_connector.debug_print(
+                f"Unable to save state file: Error Code: {error_code}. Error Message: {error_message}"
+            )
         return phantom.APP_ERROR
 
     return phantom.APP_SUCCESS
@@ -306,7 +330,12 @@ class CiscoWebexConnector(BaseConnector):
         if response.status_code in [200, 204]:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, consts.WEBEX_ERROR_EMPTY_RESPONSE.format(response.status_code)), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, consts.WEBEX_ERROR_EMPTY_RESPONSE.format(response.status_code)
+            ),
+            None,
+        )
 
     @staticmethod
     def _process_html_response(response, action_result):
@@ -337,21 +366,31 @@ class CiscoWebexConnector(BaseConnector):
         try:
             resp_json = r.json()
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
     def _process_response(self, r, action_result):
         # store the r_text in debug data, it will get dumped in the logs if the action fails
         if r.status_code == 401:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Access token is expired or invalid"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, "Access token is expired or invalid"),
+                None,
+            )
 
         if hasattr(action_result, "add_debug_data"):
             action_result.add_debug_data({"r_status_code": r.status_code})
@@ -385,20 +424,44 @@ class CiscoWebexConnector(BaseConnector):
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
     def _make_rest_call(
-        self, endpoint, action_result, headers=None, params=None, json_data=None, data=None, files=None, method="get", verify=True
+        self,
+        endpoint,
+        action_result,
+        headers=None,
+        params=None,
+        json_data=None,
+        data=None,
+        files=None,
+        method="get",
+        verify=True,
     ):
         resp_json = None
 
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         try:
-            r = request_func(endpoint, json=json_data, data=data, files=files, headers=headers, verify=verify, params=params)
+            r = request_func(
+                endpoint,
+                json=json_data,
+                data=data,
+                files=files,
+                headers=headers,
+                verify=verify,
+                params=params,
+            )
         except Exception as e:
             _, error_message = _get_error_message_from_exception(e, self)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {error_message}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {error_message}"
+                ),
+                resp_json,
+            )
 
         return self._process_response(r, action_result)
 
@@ -419,7 +482,9 @@ class CiscoWebexConnector(BaseConnector):
 
         asset_name = resp_json.get("name")
         if not asset_name:
-            return action_result.set_status(phantom.APP_ERROR, consts.WEBEX_ERROR_ASSET_NAME_NOT_FOUND.format(asset_id), None)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.WEBEX_ERROR_ASSET_NAME_NOT_FOUND.format(asset_id), None
+            )
 
         return phantom.APP_SUCCESS, asset_name
 
@@ -431,14 +496,20 @@ class CiscoWebexConnector(BaseConnector):
         base url of phantom
         """
 
-        url = "{}{}{}".format(BaseConnector._get_phantom_base_url(), "rest", consts.PHANTOM_SYSTEM_INFO_ENDPOINT)
-        ret_val, resp_json = self._make_rest_call(action_result=action_result, endpoint=url, verify=False)
+        url = "{}{}{}".format(
+            BaseConnector._get_phantom_base_url(), "rest", consts.PHANTOM_SYSTEM_INFO_ENDPOINT
+        )
+        ret_val, resp_json = self._make_rest_call(
+            action_result=action_result, endpoint=url, verify=False
+        )
         if phantom.is_fail(ret_val):
             return ret_val, None
 
         phantom_base_url = resp_json.get("base_url")
         if not phantom_base_url:
-            return action_result.set_status(phantom.APP_ERROR, consts.WEBEX_ERROR_PHANTOM_BASE_URL_NOT_FOUND), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.WEBEX_ERROR_PHANTOM_BASE_URL_NOT_FOUND
+            ), None
 
         return phantom.APP_SUCCESS, phantom_base_url.rstrip("/")
 
@@ -463,7 +534,9 @@ class CiscoWebexConnector(BaseConnector):
         app_name = app_json["name"]
 
         app_dir_name = _get_dir_name_from_app_name(app_name)
-        url_to_app_rest = "{}/rest/handler/{}_{}/{}".format(phantom_base_url, app_dir_name, app_json["appid"], asset_name)
+        url_to_app_rest = "{}/rest/handler/{}_{}/{}".format(
+            phantom_base_url, app_dir_name, app_json["appid"], asset_name
+        )
         return phantom.APP_SUCCESS, url_to_app_rest
 
     def _generate_new_access_token(self, action_result, data):
@@ -475,7 +548,11 @@ class CiscoWebexConnector(BaseConnector):
 
         req_url = f"{self._base_url}{consts.WEBEX_ACCESS_TOKEN_ENDPOINT}"
         ret_val, resp_json = self._make_rest_call(
-            action_result=action_result, endpoint=req_url, data=data, method="post", verify=self._verify_server_cert
+            action_result=action_result,
+            endpoint=req_url,
+            data=data,
+            method="post",
+            verify=self._verify_server_cert,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -483,9 +560,13 @@ class CiscoWebexConnector(BaseConnector):
         # If there is any error while generating access_token, API returns 200 with error and error_description fields
         if not resp_json.get(consts.WEBEX_STR_ACCESS_TOKEN):
             if resp_json.get("message"):
-                return action_result.set_status(phantom.APP_ERROR, status_message=resp_json["message"])
+                return action_result.set_status(
+                    phantom.APP_ERROR, status_message=resp_json["message"]
+                )
 
-            return action_result.set_status(phantom.APP_ERROR, status_message="Error while generating access_token")
+            return action_result.set_status(
+                phantom.APP_ERROR, status_message="Error while generating access_token"
+            )
 
         self._state[consts.WEBEX_STR_TOKEN] = resp_json
         self._access_token = resp_json[consts.WEBEX_STR_ACCESS_TOKEN]
@@ -516,11 +597,23 @@ class CiscoWebexConnector(BaseConnector):
             time.sleep(consts.OAUTH_WAIT_TIME)
 
         if not time_out:
-            return action_result.set_status(phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_TIMEOUT)
+            return action_result.set_status(
+                phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_TIMEOUT
+            )
         self.send_progress("Authenticated")
         return phantom.APP_SUCCESS
 
-    def _update_request(self, action_result, endpoint, headers=None, params=None, json_data=None, data=None, files=None, method="get"):
+    def _update_request(
+        self,
+        action_result,
+        endpoint,
+        headers=None,
+        params=None,
+        json_data=None,
+        data=None,
+        files=None,
+        method="get",
+    ):
         """This function is used to update the headers with access_token before making REST call.
 
         :param endpoint: REST endpoint that needs to appended to the service address
@@ -550,9 +643,13 @@ class CiscoWebexConnector(BaseConnector):
         if not self._access_token:
             if not self._refresh_token:
                 # If none of the access_token and refresh_token is available
-                return action_result.set_status(phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_TOKEN_NOT_AVAILABLE), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_TOKEN_NOT_AVAILABLE
+                ), None
 
-            self.debug_print("Access token is not available, generating new token using refresh token")
+            self.debug_print(
+                "Access token is not available, generating new token using refresh token"
+            )
             # If refresh_token is available and access_token is not available, generate new access_token
             status = self._generate_new_access_token(action_result=action_result, data=token_data)
 
@@ -605,7 +702,9 @@ class CiscoWebexConnector(BaseConnector):
         # If API key exists, skipping oAuth authentication
         if self._api_key:
             self.save_progress("Validating API Key")
-            ret_val, _response = self._make_rest_call_using_api_key(consts.WEBEX_ROOMS_ENDPOINT, action_result, params=None)
+            ret_val, _response = self._make_rest_call_using_api_key(
+                consts.WEBEX_ROOMS_ENDPOINT, action_result, params=None
+            )
             if phantom.is_fail(ret_val):
                 self.save_progress(consts.WEBEX_ERROR_TEST_CONNECTIVITY)
                 return action_result.get_status()
@@ -617,7 +716,9 @@ class CiscoWebexConnector(BaseConnector):
         ret_val, app_rest_url = self._get_app_rest_url(action_result)
         if phantom.is_fail(ret_val):
             self.save_progress(f"Rest URL not available. Error: {action_result.get_message()}")
-            return action_result.set_status(phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_TEST_CONNECTIVITY)
+            return action_result.set_status(
+                phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_TEST_CONNECTIVITY
+            )
 
         # Append /result to create redirect_uri
         redirect_uri = f"{app_rest_url}/result"
@@ -637,7 +738,11 @@ class CiscoWebexConnector(BaseConnector):
         oauth_state = f"{self._asset_id}.{secrets.token_urlsafe(32)}"
         app_state[consts.WEBEX_STR_OAUTH_STATE] = oauth_state
         authorization_url = consts.AUTHORIZATION_URL.format(
-            client_id=self._client_id, redirect_uri=redirect_uri, response_type=consts.WEBEX_STR_CODE, state=oauth_state, scope=self._scopes
+            client_id=self._client_id,
+            redirect_uri=redirect_uri,
+            response_type=consts.WEBEX_STR_CODE,
+            state=oauth_state,
+            scope=self._scopes,
         )
 
         authorization_url = f"{self._base_url}{authorization_url}"
@@ -699,7 +804,9 @@ class CiscoWebexConnector(BaseConnector):
 
         self.save_progress("Getting info about the rooms to verify token")
 
-        ret_val, _response = self._update_request(action_result=action_result, endpoint=consts.WEBEX_ROOMS_ENDPOINT)
+        ret_val, _response = self._update_request(
+            action_result=action_result, endpoint=consts.WEBEX_ROOMS_ENDPOINT
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress(consts.WEBEX_ERROR_TEST_CONNECTIVITY)
@@ -711,7 +818,15 @@ class CiscoWebexConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _make_rest_call_using_api_key(
-        self, endpoint, action_result, params=None, json_data=None, data=None, files=None, method="get", verify=None
+        self,
+        endpoint,
+        action_result,
+        params=None,
+        json_data=None,
+        data=None,
+        files=None,
+        method="get",
+        verify=None,
     ):
         # Create a URL to connect to
         if not endpoint.startswith("https"):
@@ -724,7 +839,15 @@ class CiscoWebexConnector(BaseConnector):
             verify = self._verify_server_cert
 
         return self._make_rest_call(
-            url, action_result, params=params, headers=headers, json_data=json_data, data=data, method=method, verify=verify, files=files
+            url,
+            action_result,
+            params=params,
+            headers=headers,
+            json_data=json_data,
+            data=data,
+            method=method,
+            verify=verify,
+            files=files,
         )
 
     def _handle_list_rooms(self, param):
@@ -733,7 +856,9 @@ class CiscoWebexConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(consts.WEBEX_ROOMS_ENDPOINT, action_result)
+            ret_val, response = self._make_rest_call_using_api_key(
+                consts.WEBEX_ROOMS_ENDPOINT, action_result
+            )
         else:
             ret_val, response = self._update_request(action_result, consts.WEBEX_ROOMS_ENDPOINT)
 
@@ -762,9 +887,13 @@ class CiscoWebexConnector(BaseConnector):
         query_params = {"email": param["email_address"]}
 
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(consts.WEBEX_GET_USER_ENDPOINT, action_result, params=query_params)
+            ret_val, response = self._make_rest_call_using_api_key(
+                consts.WEBEX_GET_USER_ENDPOINT, action_result, params=query_params
+            )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_GET_USER_ENDPOINT, params=query_params)
+            ret_val, response = self._update_request(
+                action_result, consts.WEBEX_GET_USER_ENDPOINT, params=query_params
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -811,7 +940,9 @@ class CiscoWebexConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, consts.WEBEX_ERROR_MESSAGE_REQUIRED)
 
         if card_attachment and vault_id:
-            return action_result.set_status(phantom.APP_ERROR, "Can only set one of card or vault_id.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Can only set one of card or vault_id."
+            )
 
         message_payload = {sendto_field: user_id, message_field: message}
 
@@ -819,9 +950,20 @@ class CiscoWebexConnector(BaseConnector):
             try:
                 card_attachment = json.loads(card_attachment)
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, f"Error deserializing card attachment: {e}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Error deserializing card attachment: {e}"
+                )
 
-            message_payload.update({"attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": card_attachment}]})
+            message_payload.update(
+                {
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "content": card_attachment,
+                        }
+                    ]
+                }
+            )
             json_data = message_payload
 
         elif vault_id:
@@ -849,10 +991,22 @@ class CiscoWebexConnector(BaseConnector):
 
         if self._api_key:
             ret_val, response = self._make_rest_call_using_api_key(
-                uri_endpoint, action_result, json_data=json_data, data=data, method="post", files=files
+                uri_endpoint,
+                action_result,
+                json_data=json_data,
+                data=data,
+                method="post",
+                files=files,
             )
         else:
-            ret_val, response = self._update_request(action_result, uri_endpoint, data=data, json_data=json_data, files=files, method="post")
+            ret_val, response = self._update_request(
+                action_result,
+                uri_endpoint,
+                data=data,
+                json_data=json_data,
+                files=files,
+                method="post",
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -892,7 +1046,9 @@ class CiscoWebexConnector(BaseConnector):
                 consts.WEBEX_ROOMS_ENDPOINT, action_result, json_data=json_data, method="post"
             )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_ROOMS_ENDPOINT, json_data=json_data, method="post")
+            ret_val, response = self._update_request(
+                action_result, consts.WEBEX_ROOMS_ENDPOINT, json_data=json_data, method="post"
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -910,7 +1066,9 @@ class CiscoWebexConnector(BaseConnector):
         title = param.get("title")
 
         if not room_id or not title:
-            return action_result.set_status(phantom.APP_ERROR, "Missing required parameter: room_id or title")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Missing required parameter: room_id or title"
+            )
 
         room_id = _encode_path_identifier(room_id)
         if not room_id:
@@ -924,20 +1082,30 @@ class CiscoWebexConnector(BaseConnector):
             "classificationId": param.get("classification_id"),
             "isLocked": param.get("is_locked") == "true" if param.get("is_locked") else None,
             "isPublic": param.get("is_public") == "true" if param.get("is_public") else None,
-            "isReadOnly": param.get("is_read_only") == "true" if param.get("is_read_only") else None,
-            "isAnnouncementOnly": param.get("is_announcement_only") == "true" if param.get("is_announcement_only") else None,
+            "isReadOnly": param.get("is_read_only") == "true"
+            if param.get("is_read_only")
+            else None,
+            "isAnnouncementOnly": param.get("is_announcement_only") == "true"
+            if param.get("is_announcement_only")
+            else None,
         }
 
         # Remove keys where the value is None or empty string (but keep False values)
         json_data = {k: v for k, v in json_data.items() if v is not None and v != ""}
 
         if json_data.get("isPublic") and not json_data.get("description"):
-            return action_result.set_status(phantom.APP_ERROR, "When room is public 'description' must be set.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "When room is public 'description' must be set."
+            )
 
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(endpoint_uri, action_result, json_data=json_data, method="put")
+            ret_val, response = self._make_rest_call_using_api_key(
+                endpoint_uri, action_result, json_data=json_data, method="put"
+            )
         else:
-            ret_val, response = self._update_request(action_result, endpoint_uri, json_data=json_data, method="put")
+            ret_val, response = self._update_request(
+                action_result, endpoint_uri, json_data=json_data, method="put"
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -957,7 +1125,9 @@ class CiscoWebexConnector(BaseConnector):
         is_moderator = param.get("is_moderator", False)
 
         if not person_id and not person_email:
-            return action_result.set_status(phantom.APP_ERROR, "You must provide either 'person_id' or 'person_email'.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "You must provide either 'person_id' or 'person_email'."
+            )
 
         json_data = {"roomId": room_id, "isModerator": is_moderator}
 
@@ -971,7 +1141,9 @@ class CiscoWebexConnector(BaseConnector):
                 consts.WEBEX_ADD_USER_ENDPOINT, action_result, json_data=json_data, method="post"
             )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_ADD_USER_ENDPOINT, json_data=json_data, method="post")
+            ret_val, response = self._update_request(
+                action_result, consts.WEBEX_ADD_USER_ENDPOINT, json_data=json_data, method="post"
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -992,7 +1164,9 @@ class CiscoWebexConnector(BaseConnector):
         start = param.get("start")
         end = param.get("end")
         if not title or not start or not end:
-            return action_result.set_status(phantom.APP_ERROR, "Missing one of required parameters: 'title', 'start', 'end'.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Missing one of required parameters: 'title', 'start', 'end'."
+            )
 
         # Optional parameters
         json_data = {
@@ -1012,10 +1186,18 @@ class CiscoWebexConnector(BaseConnector):
         # Call Webex API
         if self._api_key:
             ret_val, response = self._make_rest_call_using_api_key(
-                consts.WEBEX_SCHEDULE_MEETINGS_ENDPOINT, action_result, json_data=json_data, method="post"
+                consts.WEBEX_SCHEDULE_MEETINGS_ENDPOINT,
+                action_result,
+                json_data=json_data,
+                method="post",
             )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_SCHEDULE_MEETINGS_ENDPOINT, json_data=json_data, method="post")
+            ret_val, response = self._update_request(
+                action_result,
+                consts.WEBEX_SCHEDULE_MEETINGS_ENDPOINT,
+                json_data=json_data,
+                method="post",
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1032,13 +1214,19 @@ class CiscoWebexConnector(BaseConnector):
         params = {"meetingId": param["meeting_id"]}
 
         # Validate limit
-        ret_val, max_participants = self.validate_integer(action_result, param.get("limit", 100), "limit")
+        ret_val, max_participants = self.validate_integer(
+            action_result, param.get("limit", 100), "limit"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         # Add non-empty optional parameters
         params.update(
-            {key: param.get(value) for key, value in consts.PARAMETER_LIST_FOR_RETRIEVE_MEETING_PARTICIPANTS.items() if param.get(value)}
+            {
+                key: param.get(value)
+                for key, value in consts.PARAMETER_LIST_FOR_RETRIEVE_MEETING_PARTICIPANTS.items()
+                if param.get(value)
+            }
         )
 
         # Add max participants if valid
@@ -1046,9 +1234,13 @@ class CiscoWebexConnector(BaseConnector):
             params["max"] = max_participants
 
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(consts.WEBEX_MEETING_PARTICIPANTS_ENDPOINT, action_result, params=params)
+            ret_val, response = self._make_rest_call_using_api_key(
+                consts.WEBEX_MEETING_PARTICIPANTS_ENDPOINT, action_result, params=params
+            )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_MEETING_PARTICIPANTS_ENDPOINT, params=params)
+            ret_val, response = self._update_request(
+                action_result, consts.WEBEX_MEETING_PARTICIPANTS_ENDPOINT, params=params
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1058,7 +1250,12 @@ class CiscoWebexConnector(BaseConnector):
             action_result.add_data(participant)
 
         self.debug_print("Updating the summary")
-        action_result.update_summary({"message": "Participants retrieved successfully", "total_participants": len(participants)})
+        action_result.update_summary(
+            {
+                "message": "Participants retrieved successfully",
+                "total_participants": len(participants),
+            }
+        )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -1067,16 +1264,24 @@ class CiscoWebexConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        ret_val, max_messages = self.validate_integer(action_result, param.get("limit", 50), "limit")
+        ret_val, max_messages = self.validate_integer(
+            action_result, param.get("limit", 50), "limit"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         # At least one of 'room_id' or 'parent_id' must be provided
         if not param.get("room_id") and not param.get("parent_id"):
-            return action_result.set_status(phantom.APP_ERROR, "You must provide at least 'room_id' or 'parent_id'.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "You must provide at least 'room_id' or 'parent_id'."
+            )
 
         # Required parameter (only if present)
-        query_params = {key: param.get(value) for key, value in consts.PARAMETER_LIST_FOR_LIST_MESSAGES.items() if param.get(value)}
+        query_params = {
+            key: param.get(value)
+            for key, value in consts.PARAMETER_LIST_FOR_LIST_MESSAGES.items()
+            if param.get(value)
+        }
 
         # Add max messages if valid
         if max_messages:
@@ -1084,9 +1289,13 @@ class CiscoWebexConnector(BaseConnector):
 
         # Call the Webex API
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(consts.WEBEX_MESSAGE_ENDPOINT, action_result, params=query_params)
+            ret_val, response = self._make_rest_call_using_api_key(
+                consts.WEBEX_MESSAGE_ENDPOINT, action_result, params=query_params
+            )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_MESSAGE_ENDPOINT, params=query_params)
+            ret_val, response = self._update_request(
+                action_result, consts.WEBEX_MESSAGE_ENDPOINT, params=query_params
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1095,7 +1304,9 @@ class CiscoWebexConnector(BaseConnector):
         for message in messages:
             action_result.add_data(message)
 
-        action_result.update_summary({"message": "Messages retrieved successfully", "total_messages": len(messages)})
+        action_result.update_summary(
+            {"message": "Messages retrieved successfully", "total_messages": len(messages)}
+        )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -1107,7 +1318,9 @@ class CiscoWebexConnector(BaseConnector):
         # Extract required parameter
         message_id = param.get("message_id")
         if not message_id:
-            return action_result.set_status(phantom.APP_ERROR, "Missing required parameter: message_id")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Missing required parameter: message_id"
+            )
         message_id = _encode_path_identifier(message_id)
         if not message_id:
             return action_result.set_status(phantom.APP_ERROR, "Invalid message_id")
@@ -1115,10 +1328,14 @@ class CiscoWebexConnector(BaseConnector):
         # Call the Webex API
         if self._api_key:
             ret_val, response = self._make_rest_call_using_api_key(
-                consts.WEBEX_GET_MESSAGES_DETAILS_ENDPOINT.format(message_id=message_id), action_result
+                consts.WEBEX_GET_MESSAGES_DETAILS_ENDPOINT.format(message_id=message_id),
+                action_result,
             )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_GET_MESSAGES_DETAILS_ENDPOINT.format(message_id=message_id))
+            ret_val, response = self._update_request(
+                action_result,
+                consts.WEBEX_GET_MESSAGES_DETAILS_ENDPOINT.format(message_id=message_id),
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1126,7 +1343,9 @@ class CiscoWebexConnector(BaseConnector):
         # Add full message details to result
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Message details retrieved successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Message details retrieved successfully"
+        )
 
     def _handle_get_meeting_details(self, param):
         """Retrieve details of a specific Webex meeting using meeting ID or meeting number."""
@@ -1138,7 +1357,9 @@ class CiscoWebexConnector(BaseConnector):
         host_email = param.get("host_email")
 
         if not meeting_id:
-            return action_result.set_status(phantom.APP_ERROR, "Missing required parameter: meeting_id")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Missing required parameter: meeting_id"
+            )
 
         meeting_id = _encode_path_identifier(meeting_id)
         if not meeting_id:
@@ -1154,11 +1375,15 @@ class CiscoWebexConnector(BaseConnector):
         # Make API call
         if self._api_key:
             ret_val, response = self._make_rest_call_using_api_key(
-                consts.WEBEX_GET_MEETINGS_DETAILS.format(meeting_id=meeting_id), action_result, params=params
+                consts.WEBEX_GET_MEETINGS_DETAILS.format(meeting_id=meeting_id),
+                action_result,
+                params=params,
             )
         else:
             ret_val, response = self._update_request(
-                action_result, consts.WEBEX_GET_MEETINGS_DETAILS.format(meeting_id=meeting_id), params=params
+                action_result,
+                consts.WEBEX_GET_MEETINGS_DETAILS.format(meeting_id=meeting_id),
+                params=params,
             )
 
         if phantom.is_fail(ret_val):
@@ -1167,7 +1392,9 @@ class CiscoWebexConnector(BaseConnector):
         # Add meeting details to action result
         action_result.add_data(_remove_password_fields(response))
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved meeting details")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved meeting details"
+        )
 
     def _handle_list_users(self, param):
         """List people from Webex with optional filters."""
@@ -1181,9 +1408,15 @@ class CiscoWebexConnector(BaseConnector):
 
         # At least one of email, display_name, or id is recommended for non-admin users
         if not any([param.get("email"), param.get("display_name"), param.get("id")]):
-            self.debug_print("No filters provided (email, display_name, id). This may fail for non-admin users.")
+            self.debug_print(
+                "No filters provided (email, display_name, id). This may fail for non-admin users."
+            )
 
-        query_params = {key: param.get(value) for key, value in consts.PARAMETER_LIST_FOR_LIST_USERS.items() if param.get(value)}
+        query_params = {
+            key: param.get(value)
+            for key, value in consts.PARAMETER_LIST_FOR_LIST_USERS.items()
+            if param.get(value)
+        }
 
         # Special handling for calling_data
         if param.get("calling_data", False):
@@ -1195,9 +1428,13 @@ class CiscoWebexConnector(BaseConnector):
 
         # Make the REST API call
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(consts.WEBEX_LIST_USERS_ENDPOINT, action_result, params=query_params)
+            ret_val, response = self._make_rest_call_using_api_key(
+                consts.WEBEX_LIST_USERS_ENDPOINT, action_result, params=query_params
+            )
         else:
-            ret_val, response = self._update_request(action_result, consts.WEBEX_LIST_USERS_ENDPOINT, params=query_params)
+            ret_val, response = self._update_request(
+                action_result, consts.WEBEX_LIST_USERS_ENDPOINT, params=query_params
+            )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1206,7 +1443,9 @@ class CiscoWebexConnector(BaseConnector):
         for person in people:
             action_result.add_data(person)
 
-        action_result.update_summary({"message": "Users retrieved successfully", "total_people": len(people)})
+        action_result.update_summary(
+            {"message": "Users retrieved successfully", "total_people": len(people)}
+        )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -1222,7 +1461,8 @@ class CiscoWebexConnector(BaseConnector):
 
         if not recording_id and not meeting_id:
             return action_result.set_status(
-                phantom.APP_ERROR, "Missing required parameter. please provide either 'recording_id' or 'meeting_id'"
+                phantom.APP_ERROR,
+                "Missing required parameter. please provide either 'recording_id' or 'meeting_id'",
             )
 
         # Prepare query parameters
@@ -1232,7 +1472,9 @@ class CiscoWebexConnector(BaseConnector):
             recording_id = _encode_path_identifier(recording_id)
             if not recording_id:
                 return action_result.set_status(phantom.APP_ERROR, "Invalid recording_id")
-            endpoint = consts.WEBEX_RECORDING_DETAILS_BY_RECORDING_ID_ENDPOINT.format(recording_id=recording_id)
+            endpoint = consts.WEBEX_RECORDING_DETAILS_BY_RECORDING_ID_ENDPOINT.format(
+                recording_id=recording_id
+            )
         elif meeting_id:
             endpoint = consts.WEBEX_RECORDING_DETAILS_BY_MEETING_ID_ENDPOINT
             query_params["meetingId"] = meeting_id
@@ -1241,7 +1483,9 @@ class CiscoWebexConnector(BaseConnector):
 
         # Make API call
         if self._api_key:
-            ret_val, response = self._make_rest_call_using_api_key(endpoint, action_result, params=query_params)
+            ret_val, response = self._make_rest_call_using_api_key(
+                endpoint, action_result, params=query_params
+            )
         else:
             ret_val, response = self._update_request(action_result, endpoint, params=query_params)
 
@@ -1252,24 +1496,32 @@ class CiscoWebexConnector(BaseConnector):
             items = response.get("items", [])
 
             if not items or not items[0].get("id"):
-                return action_result.set_status(phantom.APP_ERROR, f"Recording details not found for meeting id: {meeting_id}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Recording details not found for meeting id: {meeting_id}"
+                )
 
             for item in items:
                 recording_id = _encode_path_identifier(item["id"])
                 if not recording_id:
-                    return action_result.set_status(phantom.APP_ERROR, "Invalid recording_id returned by Webex")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Invalid recording_id returned by Webex"
+                    )
 
                 # Make API call
                 if self._api_key:
                     ret_val, response = self._make_rest_call_using_api_key(
-                        consts.WEBEX_RECORDING_DETAILS_BY_RECORDING_ID_ENDPOINT.format(recording_id=recording_id),
+                        consts.WEBEX_RECORDING_DETAILS_BY_RECORDING_ID_ENDPOINT.format(
+                            recording_id=recording_id
+                        ),
                         action_result,
                         params=query_params,
                     )
                 else:
                     ret_val, response = self._update_request(
                         action_result,
-                        consts.WEBEX_RECORDING_DETAILS_BY_RECORDING_ID_ENDPOINT.format(recording_id=recording_id),
+                        consts.WEBEX_RECORDING_DETAILS_BY_RECORDING_ID_ENDPOINT.format(
+                            recording_id=recording_id
+                        ),
                         params=query_params,
                     )
 
@@ -1280,7 +1532,9 @@ class CiscoWebexConnector(BaseConnector):
         else:
             action_result.add_data(_remove_password_fields(response))
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Recording details retrieved successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Recording details retrieved successfully"
+        )
 
     def _handle_ai_meeting_summary(self, param):
         """Get AI generated meeting summary and actions items."""
@@ -1290,9 +1544,14 @@ class CiscoWebexConnector(BaseConnector):
         site_url = param.get("site_url")
 
         if not recording_id and not site_url:
-            return action_result.set_status(phantom.APP_ERROR, "Missing required parameter. Please provide either 'recording_id' or 'site_url'")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Missing required parameter. Please provide either 'recording_id' or 'site_url'",
+            )
 
-        endpoint = consts.WEBEX_GET_AI_GENERATED_SUMMARY_ENDPOINT.format(recording_id=recording_id, site_url=site_url)
+        endpoint = consts.WEBEX_GET_AI_GENERATED_SUMMARY_ENDPOINT.format(
+            recording_id=recording_id, site_url=site_url
+        )
 
         # Make API call
         if self._api_key:
@@ -1301,13 +1560,20 @@ class CiscoWebexConnector(BaseConnector):
             ret_val, response = self._update_request(action_result, endpoint)
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(f"Failed to get recording details for given recording id : {recording_id} and site url : {site_url}")
+            return action_result.set_status(
+                f"Failed to get recording details for given recording id : {recording_id} and site url : {site_url}"
+            )
 
-        output_response = {"recordingId": response.get("recordUUID"), "recordingName": response.get("recordName")}
+        output_response = {
+            "recordingId": response.get("recordUUID"),
+            "recordingName": response.get("recordName"),
+        }
 
         suggested_url = response.get("suggestedNoteUrl")
         if suggested_url:
-            ret_val, note_response = self._make_rest_call(suggested_url, action_result, headers=consts.WEBEX_JSON_HEADERS)
+            ret_val, note_response = self._make_rest_call(
+                suggested_url, action_result, headers=consts.WEBEX_JSON_HEADERS
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -1326,7 +1592,9 @@ class CiscoWebexConnector(BaseConnector):
 
         action_item_url = response.get("actionItemUrl")
         if action_item_url:
-            ret_val, action_item_response = self._make_rest_call(action_item_url, action_result, headers=consts.WEBEX_JSON_HEADERS)
+            ret_val, action_item_response = self._make_rest_call(
+                action_item_url, action_result, headers=consts.WEBEX_JSON_HEADERS
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -1346,9 +1614,14 @@ class CiscoWebexConnector(BaseConnector):
         action_result.add_data(output_response)
 
         if not (output_response.get("actionItems") or output_response.get("suggestedNote")):
-            return action_result.set_status(phantom.APP_ERROR, "AI generated meeting summary and actions items not found")
+            return action_result.set_status(
+                phantom.APP_ERROR, "AI generated meeting summary and actions items not found"
+            )
 
-        return action_result.set_status(phantom.APP_SUCCESS, "AI generated meeting summary and actions items retrieved successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS,
+            "AI generated meeting summary and actions items retrieved successfully",
+        )
 
     def handle_action(self, param):
         ret_val = phantom.APP_SUCCESS
@@ -1402,7 +1675,9 @@ class CiscoWebexConnector(BaseConnector):
 
         return ret_val
 
-    def validate_integer(self, action_result, parameter, key, allow_zero=False, allow_negative=False):
+    def validate_integer(
+        self, action_result, parameter, key, allow_zero=False, allow_negative=False
+    ):
         """Check if the provided input parameter value is valid.
 
         :param action_result: Action result or BaseConnector object
@@ -1414,16 +1689,24 @@ class CiscoWebexConnector(BaseConnector):
         """
         try:
             if not float(parameter).is_integer():
-                return action_result.set_status(phantom.APP_ERROR, consts.ERROR_INVALID_INT_PARAM.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.ERROR_INVALID_INT_PARAM.format(key=key)
+                ), None
 
             parameter = int(parameter)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, consts.ERROR_INVALID_INT_PARAM.format(key=key)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.ERROR_INVALID_INT_PARAM.format(key=key)
+            ), None
 
         if not allow_zero and parameter == 0:
-            return action_result.set_status(phantom.APP_ERROR, consts.ERROR_ZERO_INT_PARAM.format(key=key)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.ERROR_ZERO_INT_PARAM.format(key=key)
+            ), None
         if not allow_negative and parameter < 0:
-            return action_result.set_status(phantom.APP_ERROR, consts.ERROR_NEG_INT_PARAM.format(key=key)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.ERROR_NEG_INT_PARAM.format(key=key)
+            ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -1434,7 +1717,9 @@ class CiscoWebexConnector(BaseConnector):
         access_token = state.get(consts.WEBEX_STR_TOKEN, {}).get(consts.WEBEX_STR_ACCESS_TOKEN)
         if access_token:
             try:
-                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_ACCESS_TOKEN] = decrypt(access_token, self._asset_id)
+                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_ACCESS_TOKEN] = decrypt(
+                    access_token, self._asset_id
+                )
             except Exception as ex:
                 _, error_message = _get_error_message_from_exception(ex, self)
                 self.debug_print(f"{consts.WEBEX_DECRYPTION_ERROR}: {error_message}")
@@ -1443,7 +1728,9 @@ class CiscoWebexConnector(BaseConnector):
         refresh_token = state.get(consts.WEBEX_STR_TOKEN, {}).get(consts.WEBEX_STR_REFRESH_TOKEN)
         if refresh_token:
             try:
-                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_REFRESH_TOKEN] = decrypt(refresh_token, self._asset_id)
+                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_REFRESH_TOKEN] = decrypt(
+                    refresh_token, self._asset_id
+                )
             except Exception as ex:
                 _, error_message = _get_error_message_from_exception(ex, self)
                 self.debug_print(f"{consts.WEBEX_DECRYPTION_ERROR}: {error_message}")
@@ -1458,7 +1745,9 @@ class CiscoWebexConnector(BaseConnector):
         access_token = state.get(consts.WEBEX_STR_TOKEN, {}).get(consts.WEBEX_STR_ACCESS_TOKEN)
         if access_token:
             try:
-                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_ACCESS_TOKEN] = encrypt(access_token, self._asset_id)
+                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_ACCESS_TOKEN] = encrypt(
+                    access_token, self._asset_id
+                )
             except Exception as ex:
                 _, error_message = _get_error_message_from_exception(ex, self)
                 self.debug_print(f"{consts.WEBEX_ENCRYPTION_ERROR}: {error_message}")
@@ -1467,7 +1756,9 @@ class CiscoWebexConnector(BaseConnector):
         refresh_token = state.get(consts.WEBEX_STR_TOKEN, {}).get(consts.WEBEX_STR_REFRESH_TOKEN)
         if refresh_token:
             try:
-                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_REFRESH_TOKEN] = encrypt(refresh_token, self._asset_id)
+                state[consts.WEBEX_STR_TOKEN][consts.WEBEX_STR_REFRESH_TOKEN] = encrypt(
+                    refresh_token, self._asset_id
+                )
             except Exception as ex:
                 _, error_message = _get_error_message_from_exception(ex, self)
                 self.debug_print(f"{consts.WEBEX_ENCRYPTION_ERROR}: {error_message}")
@@ -1490,17 +1781,36 @@ class CiscoWebexConnector(BaseConnector):
         self._client_id = config.get(consts.WEBEX_STR_CLIENT_ID, None)
         self._client_secret = config.get(consts.WEBEX_STR_SECRET, None)
 
-        self._scopes = list(filter(None, [scope.strip() for scope in config.get(consts.WEBEX_STR_SCOPE, consts.SCOPE).split(" ")]))
+        self._scopes = list(
+            filter(
+                None,
+                [
+                    scope.strip()
+                    for scope in config.get(consts.WEBEX_STR_SCOPE, consts.SCOPE).split(" ")
+                ],
+            )
+        )
         self._scopes = " ".join(self._scopes)
 
         if not self._api_key and (not self._client_id and not self._client_secret):
-            return self.set_status(phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_REQUIRED_CONFIG_PARAMS)
+            return self.set_status(
+                phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_REQUIRED_CONFIG_PARAMS
+            )
 
-        if not self._api_key and ((self._client_id and not self._client_secret) or (self._client_secret and not self._client_id)):
-            return self.set_status(phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_REQUIRED_CONFIG_PARAMS)
+        if not self._api_key and (
+            (self._client_id and not self._client_secret)
+            or (self._client_secret and not self._client_id)
+        ):
+            return self.set_status(
+                phantom.APP_ERROR, status_message=consts.WEBEX_ERROR_REQUIRED_CONFIG_PARAMS
+            )
 
-        self._access_token = self._state.get(consts.WEBEX_STR_TOKEN, {}).get(consts.WEBEX_STR_ACCESS_TOKEN)
-        self._refresh_token = self._state.get(consts.WEBEX_STR_TOKEN, {}).get(consts.WEBEX_STR_REFRESH_TOKEN)
+        self._access_token = self._state.get(consts.WEBEX_STR_TOKEN, {}).get(
+            consts.WEBEX_STR_ACCESS_TOKEN
+        )
+        self._refresh_token = self._state.get(consts.WEBEX_STR_TOKEN, {}).get(
+            consts.WEBEX_STR_REFRESH_TOKEN
+        )
 
         return phantom.APP_SUCCESS
 
@@ -1523,7 +1833,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -1541,7 +1853,11 @@ if __name__ == "__main__":
     if username and password:
         try:
             print("Accessing the Login page")
-            r = requests.get(BaseConnector._get_phantom_base_url() + "login", verify=verify, timeout=consts.WEBEX_DEFAULT_TIMEOUT)
+            r = requests.get(
+                BaseConnector._get_phantom_base_url() + "login",
+                verify=verify,
+                timeout=consts.WEBEX_DEFAULT_TIMEOUT,
+            )
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -1555,7 +1871,11 @@ if __name__ == "__main__":
 
             print("Logging into Platform to get the session id")
             r2 = requests.post(
-                BaseConnector._get_phantom_base_url(), verify=verify, data=data, headers=headers, timeout=consts.WEBEX_DEFAULT_TIMEOUT
+                BaseConnector._get_phantom_base_url(),
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=consts.WEBEX_DEFAULT_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
