@@ -980,7 +980,7 @@ class CiscoWebexConnector(BaseConnector):
             mime = magic.Magic(mime=True)
             try:
                 mime_type = mime.from_file(file_path)
-            except Exception as e:
+            except Exception:
                 mime_type = None
 
             with open(file_path, "rb") as f:
