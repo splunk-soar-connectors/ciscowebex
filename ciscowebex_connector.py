@@ -868,7 +868,7 @@ class CiscoWebexConnector(BaseConnector):
         self.debug_print("Updating the summary")
         summary = action_result.update_summary({"total_rooms": 0})
         resp_value = response.get("items", [])
-        if type(resp_value) != list:
+        if type(resp_value) is not list:
             resp_value = [resp_value]
 
         for curr_item in resp_value:
