@@ -111,7 +111,7 @@ def _handle_rest_request(request, path_parts):
             app_dir = pathlib.Path(__file__).resolve()
             auth_status_file_path = app_dir.with_name("{}_{}".format(asset_id, "oauth_task.out"))
             real_auth_status_file_path = os.path.abspath(auth_status_file_path)
-            if not os.path.dirname(real_auth_status_file_path) == str(auth_status_file_path.parent):
+            if os.path.dirname(real_auth_status_file_path) != str(auth_status_file_path.parent):
                 return HttpResponse(
                     "Error: Invalid asset_id", content_type=consts.WEBEX_STR_TEXT, status=400
                 )  # nosemgrep
@@ -193,7 +193,7 @@ def _load_app_state(asset_id, app_connector=None):
     app_dir = pathlib.Path(__file__).resolve()
     state_file = app_dir.with_name(f"{asset_id}_state.json")
     real_state_file_path = os.path.abspath(state_file)
-    if not os.path.dirname(real_state_file_path) == str(state_file.parent):
+    if os.path.dirname(real_state_file_path) != str(state_file.parent):
         if app_connector:
             app_connector.debug_print(consts.WEBEX_INVALID_ASSET_ERROR.format("load"))
         return {}
@@ -242,7 +242,7 @@ def _save_app_state(state, asset_id, app_connector=None):
     state_file = app_dir.with_name(f"{asset_id}_state.json")
 
     real_state_file_path = os.path.abspath(state_file)
-    if not os.path.dirname(real_state_file_path) == str(state_file.parent):
+    if os.path.dirname(real_state_file_path) != str(state_file.parent):
         if app_connector:
             app_connector.debug_print(consts.WEBEX_INVALID_ASSET_ERROR.format("save"))
         return {}
