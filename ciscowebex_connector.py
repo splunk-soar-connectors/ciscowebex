@@ -905,7 +905,7 @@ class CiscoWebexConnector(BaseConnector):
         for resp in resp_value:
             action_result.add_data(resp)
 
-        is_user_found = True if action_result.get_data_size() > 0 else False
+        is_user_found = bool(action_result.get_data_size() > 0)
         summary["found_user"] = is_user_found
 
         if phantom.is_fail(ret_val):
