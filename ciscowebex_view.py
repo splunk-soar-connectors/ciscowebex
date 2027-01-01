@@ -1,4 +1,4 @@
-# File: ciscowebex_view.py
+# This source file is ciscowebex_view.py.
 #
 # Copyright (c) 2021-2026 Splunk Inc.
 #
